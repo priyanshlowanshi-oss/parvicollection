@@ -579,6 +579,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth import login, get_user_model
 import random
+import traceback
 
 User = get_user_model()
 # settings ya views ke baki imports ke sath sabse upar ise jodein:
@@ -602,22 +603,30 @@ def send_otp_view(request):
         UserOTP.objects.filter(user=user).delete()
         UserOTP.objects.create(user=user, otp=otp_code)
         
-        try:
-            send_mail(
-                subject="Parvi Studio - Login Verification OTP",
-                message=f"Hello,\n\nYour OTP for logging into Parvi Studio is: {otp_code}\n\nThanks,\nParvi Studio",
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[email],
-                fail_silently=False,
+  
+
+    try:
+        send_mail(
+            subject="Parvi Studio - Login Verification OTP",
+            message=f"Hello,\n\nYour OTP for logging into Parvi Studio is: {otp_code}\n\nThanks,\nParvi Studio",
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[email],
+            fail_silently=False,
+        )
+    except Exception as e:
+            print("EMAIL ERROR:", repr(e))
+            traceback.print_exc()
+
+            return render(
+                request,
+                "send_otp.html",
+                {
+                    "error": f"Email nahi bheja ja saka! Wajah: {e}",
+                    "next": next_page,
+                },
             )
-        except Exception as e:
-            return render(request, 'send_otp.html', {'error': f"Email nahi bheja ja saka! Wajah: {str(e)}", 'next': next_page})
-        
-        request.session['otp_email'] = email
-        
-        # 💡 Sahi Verify-OTP path par parameter pass karein
-        return redirect(f"/verify-otp/?next={next_page}")
-        
+                
+
     return render(request, 'send_otp.html', {'next': next_page})
 
 @csrf_protect
