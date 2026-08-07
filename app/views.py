@@ -130,34 +130,61 @@ def product_detail(request, pk):
 from django.http import JsonResponse
 from .models import Product, CartItem
 
+from django.shortcuts import get_object_or_404, redirect
+from .models import Product, CartItem
 
 def add_to_bag(request):
     if request.method == "POST":
+
         if not request.session.session_key:
             request.session.create()
-            
+
         session_key = request.session.session_key
-        product_id = request.POST.get('product_id')
-        size = request.POST.get('size', 'S') # डिफ़ॉल्ट साइज S रहेगा
-        
+
+        product_id = request.POST.get("product_id")
+        size = request.POST.get("size", "S")
+
         product = get_object_or_404(Product, id=product_id)
-        
-        # चेक करें कि क्या यह सामान इसी साइज में पहले से कार्ट में है?
-        cart_item, created = CartItem.objects.get_or_create(
-            session_key=session_key,
-            product=product,
-            size=size
-        )
-        
-        if not created:
-            # अगर पहले से है, तो सिर्फ गिनती 1 बढ़ा दो
-            cart_item.quantity += 1
-            cart_item.save()
-            
-        return redirect(request.META.get('HTTP_REFERER', 'index'))
 
+        # ==========================
+        # LOGIN USER
+        # ==========================
+        if request.user.is_authenticated:
 
+            cart_item, created = CartItem.objects.get_or_create(
+                user=request.user,
+                product=product,
+                size=size,
+                defaults={
+                    "session_key": None,
+                    "quantity": 1,
+                }
+            )
 
+            if not created:
+                cart_item.quantity += 1
+                cart_item.save()
+
+        # ==========================
+        # GUEST USER
+        # ==========================
+        else:
+
+            cart_item, created = CartItem.objects.get_or_create(
+                session_key=session_key,
+                user=None,
+                product=product,
+                size=size,
+                defaults={
+                    "quantity": 1,
+                }
+            )
+
+            if not created:
+                cart_item.quantity += 1
+                cart_item.save()
+
+        return redirect(request.META.get("HTTP_REFERER", "index"))
 
 
 
@@ -165,34 +192,38 @@ def add_to_bag(request):
 # views.py ke bilkul neeche is function ko jodein
 
 from django.db.models import Sum
+from django.db.models import Q
+
 def cart_view(request):
-    # Sabse pehle sunishchit karein ki session bana ho
+    # Session create karo agar nahi hai
     if not request.session.session_key:
         request.session.create()
+
     session_key = request.session.session_key
 
-    # Agar user login hai, toh uske account ke items dikhao
     if request.user.is_authenticated:
+        # Pehle user ke cart items lo
         cart_items = CartItem.objects.filter(user=request.user)
-        # BACKUP: Agar naye account mein items abhi transfer nahi hue hain, toh session se uthao
+
+        # Agar user ke naam par items nahi hain,
+        # to session wale items dikhao
         if not cart_items.exists():
             cart_items = CartItem.objects.filter(session_key=session_key)
     else:
-        # Agar user login nahi hai, toh guest session ke items dikhao
+        # Guest user
         cart_items = CartItem.objects.filter(session_key=session_key)
-        
+
+    # Subtotal
     subtotal = sum(item.total_price() for item in cart_items)
-    
-    # Kapdo ki kul quantity ka jod nikaalein (Counter ke liye)
+
+    # Total quantity
     total_items = sum(item.quantity for item in cart_items)
-    
+
     return render(request, 'cart.html', {
         'cart_items': cart_items,
         'subtotal': subtotal,
-        'total_items': total_items
+        'total_items': total_items,
     })
-
-
 
 
 
@@ -259,8 +290,8 @@ def register_view(request):
         otp_entered = request.POST.get("otp")
 
 
-        print("POST EMAIL:", email)
-        print("POST OTP:", otp_entered)
+        # print("POST EMAIL:", email)
+        # print("POST OTP:", otp_entered)
 
         # ================= OTP VERIFY =================
 
@@ -274,10 +305,10 @@ def register_view(request):
 
 
 
-            print("SESSION EMAIL:", signup_email)
-            print("SESSION OTP:", signup_otp)
-            print("OTP TIME:", otp_time)
-            print("DB EXISTS:", User.objects.filter(email=signup_email).exists())
+            # print("SESSION EMAIL:", signup_email)
+            # print("SESSION OTP:", signup_otp)
+            # print("OTP TIME:", otp_time)
+            # print("DB EXISTS:", User.objects.filter(email=signup_email).exists())
 
 
 
@@ -331,8 +362,8 @@ def register_view(request):
             ]:
                 request.session.pop(key, None)
 
-            print("SESSION EMAIL:", signup_email)
-            print("SESSION OTP:", signup_otp)        
+            # print("SESSION EMAIL:", signup_email)
+            # print("SESSION OTP:", signup_otp)        
 
             login(request, user)
 
@@ -405,8 +436,8 @@ Parvi Collection
                 "password": password,
             })
 
-        print("POST EMAIL:", email)
-        print("OTP ENTERED:", otp_entered)
+        # print("POST EMAIL:", email)
+        # print("OTP ENTERED:", otp_entered)
 
     return render(request, "register.html")
 
@@ -614,7 +645,7 @@ def send_otp_view(request):
             fail_silently=False,
         )
     except Exception as e:
-            print("EMAIL ERROR:", repr(e))
+            # print("EMAIL ERROR:", repr(e))
             traceback.print_exc()
 
             return render(
@@ -628,49 +659,70 @@ def send_otp_view(request):
                 
 
     return render(request, 'send_otp.html', {'next': next_page})
-
 @csrf_protect
 def verify_otp_view(request):
     email = request.session.get('otp_email')
     next_page = request.GET.get('next') or request.POST.get('next') or ''
-    
+
     if not email:
         return redirect(f"/login-with-otp/?next={next_page}")
-        
+
     if request.method == "POST":
         otp_entered = request.POST.get('otp')
         user = get_object_or_404(User, email=email)
         user_otp = UserOTP.objects.filter(user=user).last()
-        
+
         if user_otp and user_otp.otp == str(otp_entered).strip() and user_otp.is_valid():
-            
-            # 🔥 STEP A: Guest session key save karein
+
+            # Guest session ko login se pehle save karo
             guest_session_key = request.session.session_key
-            
-            # Django Login
+
+            # Login
             login(request, user)
-            
-            # 🔥 STEP B: GUEST SE USER TAK KAPDE TRANSFER KAREIN
+
+            # Guest cart ko user account me transfer karo
             if guest_session_key:
-                CartItem.objects.filter(session_key=guest_session_key).update(user=user)
-            
+                guest_cart = CartItem.objects.filter(
+                    session_key=guest_session_key,
+                    user__isnull=True
+                )
+
+                for item in guest_cart:
+                    existing_item = CartItem.objects.filter(
+                        user=user,
+                        product=item.product,
+                        size=item.size
+                    ).first()
+
+                    if existing_item:
+                        existing_item.quantity += item.quantity
+                        existing_item.save()
+                        item.delete()
+                    else:
+                        item.user = user
+                        item.session_key = None
+                        item.save()
+
             request.session.pop('otp_email', None)
-            user_otp.delete()
-            
-            # 🔥 STEP C: Agar next_page maujood hai (yaani /checkout_view/), toh wahan redirect karein
+
+            if user_otp:
+                user_otp.delete()
+
             if next_page:
                 return redirect(next_page)
-                
-            return redirect('index')
-        else:
-            return render(request, 'verify_otp.html', {
-                'email': email, 
-                'error': "गलत या एक्सपायर्ड OTP। कृपया दोबारा प्रयास करें।",
-                'next': next_page
-            })
-            
-    return render(request, 'verify_otp.html', {'email': email, 'next': next_page})
 
+            return redirect('index')
+
+        return render(request, 'verify_otp.html', {
+            'email': email,
+            'error': "Invalid or expired OTP. Please try again.",
+            'next': next_page
+        })
+
+    return render(request, 'verify_otp.html', {
+        'email': email,
+        'next': next_page
+    })
 
 
 import qrcode
@@ -815,8 +867,17 @@ User = get_user_model()
 from django.urls import reverse # Agar upar import na ho toh kar lein
 
 def checkout_view(request):
+
+
+    # print("========== CHECKOUT ==========")
+    # print("User:", request.user)
+    # print("Authenticated:", request.user.is_authenticated)
+
+
     # 💡 Agar customer login nahi hai, toh reverse() ka use karke ekdum sahi path nikaalein
     if not request.user.is_authenticated:
+        # print("Redirecting to Login")
+
         sahi_checkout_path = reverse('checkout_view') # Yeh automatic '/checkout_view/' nikaal lega
         return redirect(f"/login-with-otp/?next={sahi_checkout_path}") 
 
@@ -827,9 +888,16 @@ def checkout_view(request):
     session_key = request.session.session_key
     
     # Authenticated user ke items check karein
-    cart_items = CartItem.objects.filter(user=real_user)
+    cart_items = CartItem.objects.filter(user=request.user)
+
+    if not cart_items.exists():
+        cart_items = CartItem.objects.filter(
+            session_key=request.session.session_key
+        )
+    # print("Cart Count:", cart_items.count())
     
     if not cart_items.exists():
+        # print("Cart Empty")
         return redirect('cart_view')
         
     subtotal = sum(item.total_price() for item in cart_items)
