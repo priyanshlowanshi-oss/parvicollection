@@ -146,9 +146,10 @@ CLOUDINARY_URL = config("CLOUDINARY_URL")
 # Django Email Settings (Brevo SMTP Configuration)
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp-relay.brevo.com'
-EMAIL_PORT = 587
+EMAIL_PORT = 2525
 EMAIL_USE_TLS = True
-EMAIL_TIMEOUT = 15
+EMAIL_USE_SSL = False
+EMAIL_TIMEOUT = 60
 
 EMAIL_HOST_USER = 'b104a4001@smtp-brevo.com'  
 EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_PASS')
