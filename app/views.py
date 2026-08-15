@@ -619,6 +619,9 @@ from django.views.decorators.csrf import csrf_protect
 # =======================================================
 # ✉️ 2. OTP भेजने का व्यू (NEXT PARAMETER KO SATH LEKAR CHALEGA)
 # =======================================================
+from django.shortcuts import render, redirect
+from django.urls import reverse
+
 @csrf_protect
 def send_otp_view(request):
     next_page = request.GET.get('next') or request.POST.get('next') or ''
@@ -630,24 +633,28 @@ def send_otp_view(request):
         if not user:
             return render(request, 'send_otp.html', {'error': "यह ईमेल हमारे डेटाबेस में पंजीकृत नहीं है।", 'next': next_page})
             
+        # 1. OTP generate aur save karein
         otp_code = str(random.randint(100000, 999999))
         UserOTP.objects.filter(user=user).delete()
         UserOTP.objects.create(user=user, otp=otp_code)
         
-  
+        # 2. Email bhejne ka try (Yeh IF ke andar hona chahiye)
+        try:
+            send_mail(
+                subject="Parvi Studio - Login Verification OTP",
+                message=f"Hello,\n\nYour OTP for logging into Parvi Studio is: {otp_code}\n\nThanks,\nParvi Studio",
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[email],
+                fail_silently=False,
+            )
+            
+            # ⭐ OTP bhej diya! Ab user ko OTP verify karne wale page par bhejein (redirect karein)
+            # Aapne urls.py mein jo bhi verify otp page ka naam rakha ho, use 'verify_otp' ki jagah likhein
+            verify_url = reverse('verify_otp_view') 
+            return redirect(f"{verify_url}?email={email}&next={next_page}")
 
-    try:
-        send_mail(
-            subject="Parvi Studio - Login Verification OTP",
-            message=f"Hello,\n\nYour OTP for logging into Parvi Studio is: {otp_code}\n\nThanks,\nParvi Studio",
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[email],
-            fail_silently=False,
-        )
-    except Exception as e:
-            # print("EMAIL ERROR:", repr(e))
+        except Exception as e:
             traceback.print_exc()
-
             return render(
                 request,
                 "send_otp.html",
@@ -657,11 +664,14 @@ def send_otp_view(request):
                 },
             )
                 
-
+    # Agar GET request hai (yaani user ne pehli baar page khola hai)
     return render(request, 'send_otp.html', {'next': next_page})
+
+
 @csrf_protect
 def verify_otp_view(request):
-    email = request.session.get('otp_email')
+    # 🌟 Session ki jagah URL (GET ya POST) se email uthayein
+    email = request.GET.get('email') or request.POST.get('email')
     next_page = request.GET.get('next') or request.POST.get('next') or ''
 
     if not email:
@@ -669,6 +679,8 @@ def verify_otp_view(request):
 
     if request.method == "POST":
         otp_entered = request.POST.get('otp')
+        # ... baaki ka poora code bilkul same rahega ...
+
         user = get_object_or_404(User, email=email)
         user_otp = UserOTP.objects.filter(user=user).last()
 

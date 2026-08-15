@@ -15,7 +15,10 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <style>
+<link rel="icon" type="image/png" href="https://res.cloudinary.com/dggvv4dgv/image/upload/v1786774250/logo_parvi-photoaidcom-cropped_akvz7l.png">
+ 
+ 
+ <style>
         body { font-family: 'Montserrat', sans-serif; background-color: #ffffff; color: #000000; }
         h1, .brand-name { font-family: 'Playfair Display', serif; }
         .navbar-brand { font-size: 24px; letter-spacing: 4px; font-weight: 700; }
@@ -33,28 +36,148 @@
         .order-card:hover { border-color: #000000; }
         .order-header { background-color: #fcfbf9; border-bottom: 1px solid #eae9e6; padding: 15px 20px; font-size: 13px; }
         .product-img { width: 70px; height: 95px; object-fit: cover; background-color: #f9f9f9; }
-    </style>
+  
+/* Right Icons */
+
+.d-flex.gap-4{
+    gap: 20px !important;
+}
+
+.d-flex.gap-4 a{
+    color: #000;
+}
+
+.d-flex.gap-4 i{
+    font-size: 18px;
+}
+
+.badge{
+    width: 17px !important;
+    height: 17px !important;
+    font-size: 9px !important;
+    font-weight: 600;
+    padding: 0 !important;
+}
+
+/* Dropdown */
+
+.dropdown-menu{
+    border-radius: 0;
+    border: 1px solid #eee;
+    box-shadow: 0 8px 25px rgba(0,0,0,.08);
+}
+
+.dropdown-item{
+    font-size: 12px;
+    letter-spacing: .5px;
+}
+
+.dropdown-item:hover{
+    background: #f8f8f8;
+}
+
+
+  </style>
 </head>
 <body>
 
-    <!-- STICKY NAVBAR -->
-    <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom sticky-top py-3">
-        <div class="container">
-            <a class="navbar-brand text-uppercase brand-name" href="{% url 'index' %}">PARVI</a>
-            <div class="collapse navbar-collapse justify-content-center">
-                <ul class="navbar-nav">
-                    <li class="nav-item"><a class="nav-link" href="{% url 'collection_all' %}">Collections</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'my_orders' %}">My Orders</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'editorial' %}">Editorial</a></li>
-                </ul>
+<!-- 🖤 PARVI STUDIO DYNAMIC FIXED NAVBAR (NO INLINE COLORS) 🖤 -->
+<nav class="navbar navbar-expand-lg fixed-top py-3 navbar-transparent-dark w-100" id="mainNavbar" style="top: 0; left: 0; z-index: 9999; transition: all 0.3s ease;">
+    <div class="container">
+        
+     <!-- 🎯 ब्रांड लोगो: जिसे बिल्कुल आपकी फोटो जैसा ऊपर-नीचे (Double-Tier) सेट किया है -->
+<a class="navbar-brand text-uppercase d-inline-flex flex-column align-items-start position-relative" href="{% url 'index' %}" style="margin-right: 2rem; line-height: 1; text-decoration: none; box-shadow: none;">
+    <!-- ऊपर 'PARVI' (बड़ा और बोल्ड) -->
+    <span class="brand-name fw-bold" style="letter-spacing: 4px; font-size: 24px; font-family: 'Playfair Display', serif;">PARVI</span>
+    
+    <!-- ठीक उसके नीचे 'COLLECTION' (छोटा, पतला और ज्यादा लेटर स्पेसिंग के साथ) -->
+    <span class="brand-subtitle text-uppercase" style="letter-spacing: 2.5px; font-size: 9px; font-family: 'Montserrat', sans-serif; font-weight: 400; margin-top: 2px; opacity: 0.85;">Collection</span>
+</a>
+
+<button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" style="box-shadow: none; padding: 0;">
+    <span class="navbar-toggler-icon"></span>
+</button>
+
+       <!-- बीच के मेन्यू लिंक्स (ABOUT का काला रंग 100% साफ़) -->
+<div class="collapse navbar-collapse justify-content-center" id="navbarNav">
+    <ul class="navbar-nav">
+        <li class="nav-item">
+            <a class="nav-link {% if 'collection-all' in request.path and 'new_arrivals' not in request.get_full_path %}active-link{% endif %}" href="{% url 'collection_all' %}">Collections</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if 'new_arrivals' in request.get_full_path %}active-link{% endif %}" href="/collection-all/?new_arrivals=true">New Arrivals</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if 'editorial' in request.path %}active-link{% endif %}" href="{% url 'editorial' %}">Editorial</a>
+        </li>
+        <li class="nav-item">
+            <!-- 🎯 सुधार: इनलाइन ब्लैक कलर हटा दिया ताकि यह डायनामिकली सफ़ेद और काला हो सके -->
+            <a class="nav-link {% if 'about' in request.path %}active-link{% endif %}" href="{% url 'about_page' %}" style="font-weight: 500;">About</a>
+        </li>
+    </ul>
+</div>
+
+
+        <!-- 🔍 पारवी मिनिमल लग्ज़री सर्च बॉक्स फ़ॉर्म -->
+        <form action="{% url 'search_product' %}" method="GET" class="d-none d-md-flex align-items-center me-4" style="max-width: 200px; margin: 0;">
+            <div class="input-group border-bottom">
+                <input type="text" name="q" value="{{ query|default:'' }}" class="form-control border-0 bg-transparent py-1 small" placeholder="Search garments..." style="font-size: 11px; font-family: 'Montserrat', sans-serif; box-shadow: none;" required>
+                <button type="submit" class="btn border-0 bg-transparent p-0" style="font-size: 12px;">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </button>
             </div>
-            <div class="d-flex align-items-center">
-                <a href="{% url 'cart_view' %}" class="text-dark text-decoration-none fw-semibold" style="font-size: 12px; letter-spacing: 1px;">
-                    BAG ({{ cart_total_items }})
+        </form>
+
+        <!-- 👗 राइट साइड एलिमेंट्स: आइकॉन-बेस्ड नेविगेशन 👗 -->
+        <div class="d-flex align-items-center gap-4">
+            
+            <!-- 1. 👤 यूज़र प्रोफ़ाइल ड्रॉपडाउन -->
+            {% if request.user.is_authenticated %}
+            <div class="dropdown">
+                <a class="text-decoration-none d-block py-1" href="#" role="button" id="userMenuDropdown" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 16px;">
+                    <i class="fa-regular fa-user"></i>
                 </a>
+                <ul class="dropdown-menu dropdown-menu-end border rounded-0 shadow-sm mt-2" aria-labelledby="userMenuDropdown" style="font-size: 12px; font-family: 'Montserrat', sans-serif; min-width: 160px; letter-spacing: 0.5px;">
+                    <li class="dropdown-header text-dark text-capitalize border-bottom pb-2 mb-1">Hi, {{ request.user.username }}</li>
+                   <!-- My Orders Link (Pure Black) -->
+<li>
+    <a class="dropdown-item py-2" href="{% url 'my_orders' %}" style="color: #000000 !important; background: transparent !important;">
+        <i class="fa-solid fa-box me-2" style="color: #000000 !important;"></i> My Orders
+    </a>
+</li>
+
+<li><hr class="dropdown-divider" style="border-color: #dee2e6 !important;"></li>
+
+<!-- Logout Link (Strict Red) -->
+<li>
+    <a class="dropdown-item py-2" href="{% url 'logout_view' %}" style="color: #dc3545 !important; background: transparent !important;">
+        <i class="fa-solid fa-arrow-right-from-bracket me-2" style="color: #dc3545 !important;"></i> Logout
+    </a>
+</li>
+  </ul>
             </div>
+            {% else %}
+            <a href="{% url 'login_view' %}" class="text-decoration-none d-block py-1" style="font-size: 16px;" title="Login">
+                <i class="fa-regular fa-user"></i>
+            </a>
+            {% endif %}
+
+            <!-- 2. 🛍️ शॉपिंग बैग -->
+            <a href="{% url 'cart_view' %}" class="text-decoration-none position-relative d-block py-1" style="font-size: 16px;">
+                <i class="fa-solid fa-bag-shopping"></i>
+                
+                {% if cart_total_items > 0 %}
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-circle bg-dark text-white d-flex align-items-center justify-content-center" style="font-size: 9px; width: 15px; height: 15px; padding: 0; font-family: 'Montserrat', sans-serif; font-weight: 600;">
+                    {{ cart_total_items }}
+                </span>
+                {% endif %}
+            </a>
+
         </div>
-    </nav>
+
+    </div>
+</nav>
+
 
     <!-- MAIN CONTENT -->
     <main class="container my-5 py-4" style="min-height: 60px;">
